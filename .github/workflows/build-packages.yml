@@ -1,0 +1,116 @@
+# Compila, testa e empacota o VANTA em cada sistema e arquitetura.
+#
+# É um workflow reutilizável: ci.yml e release.yml chamam este arquivo, e por isso existe uma única
+# definição do build. A lógica fica em scripts/build_package.py, que também roda fora do CI.
+name: build-packages
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: Versão no nome do pacote. Vazio gera a versão do projeto mais o commit.
+        type: string
+        default: ''
+      use-cache:
+        description: Reaproveita dependências compiladas em execuções anteriores.
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: ${{ matrix.platform }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: linux-x86_64
+            runner: ubuntu-24.04
+            triplet: x64-linux-release
+            archive: tar.gz
+          - platform: linux-arm64
+            runner: ubuntu-24.04-arm
+            triplet: arm64-linux-release
+            archive: tar.gz
+          - platform: macos-arm64
+            runner: macos-15
+            triplet: arm64-osx-vanta
+            archive: tar.gz
+          - platform: macos-x86_64
+            runner: macos-15-intel
+            triplet: x64-osx-vanta
+            archive: tar.gz
+          - platform: windows-x86_64
+            runner: windows-2025
+            triplet: x64-windows-static-release
+            archive: zip
+          - platform: windows-arm64
+            runner: windows-11-arm
+            triplet: arm64-windows-static-release
+            archive: zip
+    defaults:
+      run:
+        shell: bash
+    env:
+      PLATFORM: ${{ matrix.platform }}
+      TRIPLET: ${{ matrix.triplet }}
+      ARCHIVE: ${{ matrix.archive }}
+      VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.14'
+
+      - name: Choose the package name
+        run: |
+          label="${VERSION:-$(python scripts/build_package.py --print-version)-${GITHUB_SHA:0:7}}"
+          echo "PACKAGE=vanta-$label-$PLATFORM.$ARCHIVE" >> "$GITHUB_ENV"
+          echo "LABEL=$label" >> "$GITHUB_ENV"
+
+      # O vcpkg confere o hash de tudo o que reaproveita: uma entrada só é usada se compilador,
+      # versão e opções forem iguais. A chave abaixo serve apenas para encontrar o cache certo.
+      - name: Restore compiled dependencies
+        if: inputs.use-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .cache/vcpkg-archives
+          key: vcpkg-${{ matrix.platform }}-${{ hashFiles('vcpkg.json', 'cmake/triplets/*', 'packaging/linux/Dockerfile') }}
+          restore-keys: vcpkg-${{ matrix.platform }}-
+
+      - name: Install the libsodium build tools
+        if: runner.os == 'macOS'
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: '1'
+          HOMEBREW_NO_INSTALL_CLEANUP: '1'
+        run: brew install autoconf autoconf-archive automake libtool pkgconf
+
+      - name: Install CMake and Ninja
+        if: runner.os != 'Linux'
+        run: python -m pip install --disable-pip-version-check --requirement scripts/ci-requirements.txt
+
+      - name: Build, test and package in the static Linux container
+        if: runner.os == 'Linux'
+        run: scripts/build_linux_package.sh --triplet "$TRIPLET" --platform "$PLATFORM" --label "$LABEL"
+
+      - name: Build, test and package
+        if: runner.os != 'Linux'
+        run: python scripts/build_package.py --triplet "$TRIPLET" --platform "$PLATFORM" --label "$LABEL"
+
+      # No Linux, esta etapa roda fora do contêiner, em um sistema com outra biblioteca C.
+      - name: Verify the package like a user who downloaded it
+        run: python scripts/build_package.py --verify "dist/$PACKAGE"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: vanta-${{ matrix.platform }}
+          path: dist/*
+          if-no-files-found: error
+          compression-level: 0 # os pacotes já estão comprimidos

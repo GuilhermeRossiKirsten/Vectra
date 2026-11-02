@@ -1,0 +1,29 @@
+# As versões ficam fixadas para o build ser reproduzível e seguro. O custo é que elas envelhecem: o
+# Dependabot abre pull requests com as atualizações, e o CI testa cada uma. O cooldown espera 7 dias
+# depois de cada lançamento, o tempo que uma versão maliciosa costuma levar para ser descoberta.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+  - package-ecosystem: docker
+    directory: /packaging/linux
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+  - package-ecosystem: vcpkg
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+  - package-ecosystem: pip
+    directory: /scripts
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7

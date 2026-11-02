@@ -1,0 +1,39 @@
+VANTA: compressão e criptografia de arquivos
+
+Não é preciso instalar nada. Tudo o que o programa usa já está dentro do executável.
+
+
+COMO ABRIR
+
+Linux e macOS: abra um terminal nesta pasta e rode ./vanta
+Windows: dê dois cliques em vanta.exe, ou rode-o no Windows Terminal ou no PowerShell.
+
+Use as setas e o Enter para navegar, Tab para completar caminhos e Esc para voltar.
+
+
+AVISO DE SEGURANÇA NA PRIMEIRA VEZ
+
+O executável ainda não tem assinatura digital de desenvolvedor. Por isso, o sistema pode bloquear a
+primeira execução de um arquivo baixado pelo navegador.
+
+macOS: rode este comando uma vez, nesta pasta:
+
+    xattr -d com.apple.quarantine vanta
+
+Windows: na tela "O Windows protegeu o computador", clique em "Mais informações" e depois em
+"Executar assim mesmo".
+
+
+REQUISITOS
+
+Linux: x86_64 ou arm64, em qualquer distribuição.
+macOS: 13.3 ou mais recente.
+Windows: 10 versão 1809 ou mais recente, ou 11. Terminais como o Git Bash não são reconhecidos como
+console: use o Windows Terminal, o PowerShell ou o Prompt de Comando.
+O terminal precisa mostrar UTF-8.
+
+
+LICENÇAS
+
+O VANTA usa a licença MIT (arquivo LICENSE). As licenças das bibliotecas incluídas no executável
+estão na pasta licenses.

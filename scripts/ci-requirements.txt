@@ -1,0 +1,3 @@
+# Ferramentas de compilação usadas no CI em macOS e Windows. No Linux, elas vêm do contêiner.
+cmake==4.4.4
+ninja==1.13.2

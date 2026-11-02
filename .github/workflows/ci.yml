@@ -1,0 +1,46 @@
+# Roda a cada commit, em qualquer branch, e a cada pull request. Os pacotes gerados ficam nos
+# artefatos da execução, na página do workflow.
+name: ci
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+
+permissions:
+  contents: read
+
+# Em uma branch de trabalho, um push novo cancela a execução anterior. Na main, todo commit vai até o
+# fim e gera os seus pacotes.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  sanitizers:
+    name: tests (${{ matrix.preset }})
+    # Um pull request da mesma origem já roda pelo push. Sem esta condição, tudo rodaria duas vezes.
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.fork
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        preset: [debug, asan]
+    env:
+      PRESET: ${{ matrix.preset }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes ninja-build libsodium-dev libzstd-dev liblz4-dev libgtest-dev
+      - run: cmake --preset "$PRESET"
+      - run: cmake --build --preset "$PRESET"
+      - run: ctest --preset "$PRESET"
+
+  packages:
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.fork
+    uses: ./.github/workflows/build-packages.yml

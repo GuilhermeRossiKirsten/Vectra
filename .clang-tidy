@@ -1,0 +1,7 @@
+# misc-include-cleaner e easily-swappable-parameters geram muito ruído e pouco valor neste projeto.
+Checks: >-
+  bugprone-*,performance-*,modernize-*,misc-*,cppcoreguidelines-pro-type-cstyle-cast,
+  -modernize-use-trailing-return-type,
+  -misc-include-cleaner,
+  -bugprone-easily-swappable-parameters
+WarningsAsErrors: ''
