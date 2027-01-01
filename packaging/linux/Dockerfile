@@ -7,7 +7,7 @@
 #
 # O digest fixa a imagem exata. Ele aponta para a lista de arquiteturas, então vale para x86_64 e
 # arm64. O Dependabot propõe as atualizações.
-FROM alpine:3.24@sha256:be2656061b536c1883c4034790e21d0a09c5aaaf51968b89368a3c0371ea2c9a
+FROM alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
 
 # autoconf, autoconf-archive, automake e libtool: exigidos pela port da libsodium no vcpkg.
 RUN apk add --no-cache \
